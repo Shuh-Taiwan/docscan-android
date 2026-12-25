@@ -1,4 +1,4 @@
-# 文件掃描 DocScan v1.8
+# 文件掃描 DocScan v1.9
 
 離線文件掃描 app，目標裝置 Samsung SM-N770F（Android 13）。純 Java、零第三方依賴、無 Gradle 手工建置。
 
@@ -45,7 +45,7 @@ $TC/jdk/bin/javac -encoding UTF-8 -d host_test/classes src/com/js/docscan/Core.j
 $TC/jdk/bin/java -cp host_test/classes TestMain
 ```
 
-## 已知限制（v1.8）
+## 已知限制（v1.9）
 - 尚未在 SM-N770F 實機驗證：正圓拍照鈕大小／排版手感、設定頁導覽、使用說明在德／法文等長文字語系的排版、透視比例在此機的焦距換算與真實比例準確度、銳化實際觀感與處理速度、放大鏡大小／位置手感與拖動流暢度、圓角按鈕實際外觀、語系切換與國旗顯示、SAF 選資料夾與記住路徑、預設位置（尤其 Download 根目錄）MediaStore 寫入後在 Samsung 檔案管理員／相簿的實際顯示、自訂資料夾前的提示流程、即時綠框與預覽畫面的對齊（旋轉／比例映射）、分析效能與發熱、真實文件抓邊準確率、相機預覽／拍照方向、閃光燈、MediaStore 存檔位置顯示
 - 自動邊緣偵測是古典影像處理（非 ML）：文件與背景對比低、陰影強、背景雜亂時可能抓不準，需手動拖角修正
 - 頁面只存在記憶體，app 被系統回收或關閉後未存的頁面會消失；掃完請儘快存檔

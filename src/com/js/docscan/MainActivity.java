@@ -427,7 +427,7 @@ public class MainActivity extends Activity {
             return getPackageManager().getPackageInfo(getPackageName(), 0)
                     .versionName;
         } catch (Exception e) {
-            return "1.8";
+            return "1.9";
         }
     }
 
