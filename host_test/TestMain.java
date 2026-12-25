@@ -1,4 +1,5 @@
 import com.js.docscan.Core;
+import com.js.docscan.UpdateLogic;
 import com.js.docscan.Str;
 import java.util.Locale;
 
@@ -340,8 +341,26 @@ public class TestMain {
         System.out.println(uiPass ? "  UI16 PASS (captureDp 72/80/88, help 8/8)"
                 : "  UI16 FAIL");
 
+        // --- v1.8: update version logic + new strings ---
+        boolean updPass = UpdateLogic.isNewer("1.8", "v1.9")
+                && UpdateLogic.isNewer("1.8", "1.8.1")
+                && !UpdateLogic.isNewer("1.8", "v1.8")
+                && !UpdateLogic.isNewer("1.10", "v1.9")
+                && UpdateLogic.isNewer("1.9", "v1.10")
+                && !UpdateLogic.isNewer("1.8", "")
+                && UpdateLogic.normalize("v1.9-beta").equals("1.9");
+        for (int i = 0; i < Str.LANG_COUNT; i++) {
+            if (Str.get(i, Str.SUPPORT_KOFI).isEmpty()
+                    || Str.get(i, Str.UPDATE_MANUAL).isEmpty()
+                    || Str.get(i, Str.UPDATE_NO_RELEASE).isEmpty()
+                    || Str.get(i, Str.UPDATE_INSTALL_PERM_MSG).isEmpty())
+                updPass = false;
+        }
+        System.out.println(updPass ? "  UPDATE18 PASS (version cmp, strings 8/8)"
+                : "  UPDATE18 FAIL");
+
         pass = pass && scene2Pass && scene3Pass && uniformPass && loupePass && langPass && locPass
-                && aspectPass && sharpPass && uiPass;
+                && aspectPass && sharpPass && uiPass && updPass;
         System.out.println(pass ? "HOST TEST PASS" : "HOST TEST FAIL");
         if (!pass) System.exit(1);
     }

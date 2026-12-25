@@ -1,25 +1,22 @@
 package com.js.docscan;
 
-/** Reserved GitHub update route (v1.6). NOT connected yet.
- *
- *  TODO (when JS's GitHub space is ready):
- *  1. Fill in GITHUB_OWNER and GITHUB_REPO below.
- *  2. Add the INTERNET permission to AndroidManifest.xml (deliberately
- *     absent now — the app is fully offline in v1.6).
- *  3. Implement the check: GET
- *     https://api.github.com/repos/{owner}/{repo}/releases/latest
- *     compare tag_name with the installed versionName, and offer the
- *     release APK asset download. No network code exists yet; the
- *     update screen only reports "not connected". */
+/** GitHub update route (v1.8, connected).
+ *  Online update is manual by default: no network use until the user
+ *  taps Check for updates in Settings (or enables auto-check on
+ *  launch). The check reads the latest GitHub Release of
+ *  Shuh-Taiwan/docscan-android, compares its tag with the installed
+ *  versionName, and offers the release APK download. While the repo
+ *  is private the API answers 404, reported as "no public release
+ *  yet", not a crash. Scanning itself stays fully offline. */
 public final class UpdateConfig {
     private UpdateConfig() {}
 
-    // TODO: fill in when the GitHub space is ready (owner / repo name).
-    public static final String GITHUB_OWNER = "";
-    public static final String GITHUB_REPO = "";
+    public static final String GITHUB_OWNER = "Shuh-Taiwan";
+    public static final String GITHUB_REPO = "docscan-android";
+    public static final String KOFI_URL = "https://ko-fi.com/shuhtaiwan";
 
-    /** True only once both coordinates are filled in. */
-    public static boolean isConfigured() {
-        return GITHUB_OWNER.length() > 0 && GITHUB_REPO.length() > 0;
+    public static String latestReleaseApiUrl() {
+        return "https://api.github.com/repos/" + GITHUB_OWNER + "/"
+                + GITHUB_REPO + "/releases/latest";
     }
 }

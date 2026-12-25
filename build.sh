@@ -42,7 +42,7 @@ fi
 "$BT/apksigner" sign --ks debug.keystore --ks-pass pass:android \
     --key-pass pass:android --out DocScan.apk "$OUT/aligned.apk"
 "$BT/apksigner" verify DocScan.apk
-"$BT/aapt2" dump badging DocScan.apk | head -5
+"$BT/aapt2" dump badging DocScan.apk | sed -n "1,5p"
 "$BT/aapt2" dump permissions DocScan.apk
 ls -lh DocScan.apk
 sha256sum DocScan.apk

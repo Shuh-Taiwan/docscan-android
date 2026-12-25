@@ -1,4 +1,4 @@
-# 文件掃描 DocScan v1.7
+# 文件掃描 DocScan v1.8
 
 離線文件掃描 app，目標裝置 Samsung SM-N770F（Android 13）。純 Java、零第三方依賴、無 Gradle 手工建置。
 
@@ -17,11 +17,10 @@
 - 介面按鈕（v1.2）：全部膠囊圓角（半徑 28dp，含對話框按鈕），按下有變色＋漣漪回饋，觸控範圍至少 48dp 高
 - 語系（v1.2）：自動跟隨手機（預設），支援繁體中文／英文／日文／巴西葡文／韓文／西文／法文／德文；不支援的語言 fallback 英文；無簡體中文，自動模式下簡中手機顯示英文，繁中地區（台／港／澳）才顯示繁中。設定內的「語言」可自訂選擇（第一項自動跟隨手機，其下八種帶國旗、選中打勾），手動選擇記在 SharedPreferences、重開保持、立即切換全部 UI
 - 拍照按鈕（v1.6）：正圓大按鈕（一般 88dp、短螢幕自動縮至 80/72dp），白底＋綠色粗外圈、中央只有相機圖示、無文字；左右為閃光燈與從相簿選的膠囊按鈕。按下有變色＋縮小回饋；無障礙標籤為各語系「拍照」
-- 設定（v1.6）：相機畫面左下改為「⚙ 設定」。設定內含：語言（顯示目前選擇，點開原語言選擇器，換語言後回到設定頁）、使用說明（掃描流程／即時綠框／邊緣修正與放大鏡／一般與連拍／效果銳化比例／存檔位置／離線權限，八種語言全文）、更新（顯示目前版本與「尚未連結 GitHub」）
-- 更新路線預留（v1.6）：`UpdateConfig.java` 預留 GitHub owner/repo 常數（目前空白）與 TODO；按「檢查更新」只提示等 GitHub 空間準備好再連結。**本版無網路程式碼、無 INTERNET 權限，維持全離線。** 之後接上時要做：1) 在 UpdateConfig 填 GITHUB_OWNER / GITHUB_REPO；2) AndroidManifest 加 INTERNET 權限；3) 實作查 `https://api.github.com/repos/{owner}/{repo}/releases/latest`、比對 tag_name 與 versionName、提供 release APK 下載
+- 設定（v1.6）：相機畫面左下改為「⚙ 設定」。設定內含：語言（顯示目前選擇，點開原語言選擇器，換語言後回到設定頁）、使用說明（掃描流程／即時綠框／邊緣修正與放大鏡／一般與連拍／效果銳化比例／存檔位置／離線權限，八種語言全文）、更新（見 v1.8）
 - 存檔路徑（v1.3）：圖檔與 PDF 分開記住最後存檔位置（SharedPreferences，重開記得）；頁面畫面顯示目前位置，按「更改」開選擇器，內建預設位置不經系統選擇器（MediaStore RELATIVE_PATH）：預設（圖檔 Pictures/DocScan、PDF Documents/DocScan）、Download（根目錄）、Download/DocScan、Pictures/DocScan、Documents/DocScan，另有「自訂資料夾…」走系統資料夾選擇器（SAF，persistable 權限）。Android 11+ 系統選擇器不允許選 Download 根目錄／儲存空間根目錄／Android/data／Android/obb，所以 Download 根目錄要用內建預設「Download」（走 MediaStore Downloads collection）；選自訂資料夾前會先跳提示說明。記住的自訂資料夾失效、或某預設被 MediaStore 拒絕時，提示並退回預設位置、成功訊息顯示實際存到的位置。API 26–28 無 RELATIVE_PATH 公共資料夾寫入（app 不要求儲存權限），預設位置在舊版退回 app 專屬外部資料夾的 DocScan 子資料夾；目標裝置 API 33 不受影響
 - 系統返回鍵（v1.3）：已掃頁面清單頁按返回回到掃描模式（相機預覽），已掃頁面保留、不清空、不退出 app；邊緣修正頁返回回相機、效果頁返回回邊緣修正、設定頁返回回相機、使用說明／更新頁返回回設定、相機畫面返回才退出
-- 全離線：無 INTERNET 權限、無網路程式碼、無分析追蹤
+- 掃描離線：不上傳文件、無分析追蹤；網路只用於手動檢查更新（或開啟自動檢查）與 Ko-fi 連結
 
 ## 權限
 - 僅 `CAMERA`。存檔走 MediaStore（API 29+ 不需儲存權限）。
@@ -31,6 +30,8 @@
 2. 檢查自動抓的四邊，拖動角點修正（拖時有放大鏡預覽該角），按「下一步：拉正」
 3. 選效果／銳化／比例／旋轉（看輸出尺寸確認），按「加入頁面」
 4. 在頁面清單按「存圖檔 JPG」或「存 PDF」，或「繼續掃描」加頁
+
+- 線上更新與打賞（v1.8）：設定頁「更新」接上 GitHub Shuh-Taiwan/docscan-android，預設手動（不按檢查不連網）、可切開啟時自動檢查（只提示不自動下載）；有新版可下載 Release APK 並跳系統安裝確認。設定頁新增 Ko-fi 打賞連結。掃描本身維持離線；倉庫私人期間檢查會顯示找不到公開版本
 
 ## 建置
 需要 JDK 17 與 Android SDK（platform 33、build-tools 34），工具鏈預設放在專案上一層的 `.android-toolchain`。
@@ -44,7 +45,7 @@ $TC/jdk/bin/javac -encoding UTF-8 -d host_test/classes src/com/js/docscan/Core.j
 $TC/jdk/bin/java -cp host_test/classes TestMain
 ```
 
-## 已知限制（v1.6）
+## 已知限制（v1.8）
 - 尚未在 SM-N770F 實機驗證：正圓拍照鈕大小／排版手感、設定頁導覽、使用說明在德／法文等長文字語系的排版、透視比例在此機的焦距換算與真實比例準確度、銳化實際觀感與處理速度、放大鏡大小／位置手感與拖動流暢度、圓角按鈕實際外觀、語系切換與國旗顯示、SAF 選資料夾與記住路徑、預設位置（尤其 Download 根目錄）MediaStore 寫入後在 Samsung 檔案管理員／相簿的實際顯示、自訂資料夾前的提示流程、即時綠框與預覽畫面的對齊（旋轉／比例映射）、分析效能與發熱、真實文件抓邊準確率、相機預覽／拍照方向、閃光燈、MediaStore 存檔位置顯示
 - 自動邊緣偵測是古典影像處理（非 ML）：文件與背景對比低、陰影強、背景雜亂時可能抓不準，需手動拖角修正
 - 頁面只存在記憶體，app 被系統回收或關閉後未存的頁面會消失；掃完請儘快存檔

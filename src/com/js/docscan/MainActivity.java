@@ -58,10 +58,14 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import android.widget.ProgressBar;
 import android.widget.Toast;
 
 import java.io.ByteArrayOutputStream;
+import java.io.BufferedReader;
 import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStreamReader;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.ByteBuffer;
@@ -72,6 +76,9 @@ import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.atomic.AtomicBoolean;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
 
 public class MainActivity extends Activity {
     private static final int REQ_CAMERA = 1;
@@ -125,6 +132,16 @@ public class MainActivity extends Activity {
     // camera to shoot the next page instead of going to the pages list.
     // Remembered across restarts.
     private boolean burstMode = false;
+    // Online update (v1.8): manual by default, opt-in auto-check
+    // on launch. updateStatusView is the update screen's status
+    // line (null off that screen); pendingInstallApk waits for the
+    // unknown-sources permission round-trip.
+    private volatile boolean updateBusy = false;
+    private volatile boolean updateDownloadCancelled = false;
+    private File pendingInstallApk = null;
+    private TextView updateStatusView = null;
+    private Button updateManualBtn = null, updateAutoBtn = null;
+    private TextView updateHintView = null;
 
     // Camera2
     private CameraDevice camera;
@@ -184,10 +201,21 @@ public class MainActivity extends Activity {
             });
         }
         showCameraScreen();
+        if (prefs.getBoolean("updateAuto", false)) {
+            new Handler().postDelayed(new Runnable() {
+                public void run() { checkForUpdates(false); }
+            }, 800);
+        }
     }
 
     @Override protected void onResume() {
         super.onResume();
+        if (pendingInstallApk != null
+                && getPackageManager().canRequestPackageInstalls()) {
+            File apk = pendingInstallApk;
+            pendingInstallApk = null;
+            launchInstall(apk);
+        }
         if (textureView != null && hasCameraPermission()) startCamera();
     }
 
@@ -399,7 +427,7 @@ public class MainActivity extends Activity {
             return getPackageManager().getPackageInfo(getPackageName(), 0)
                     .versionName;
         } catch (Exception e) {
-            return "1.7";
+            return "1.8";
         }
     }
 
@@ -450,6 +478,17 @@ public class MainActivity extends Activity {
                 new View.OnClickListener() {
             public void onClick(View v) { showUpdateScreen(); }
         }));
+        col.addView(settingsRow("☕ " + S(Str.SUPPORT_KOFI),
+                new View.OnClickListener() {
+            public void onClick(View v) {
+                try {
+                    startActivity(new Intent(Intent.ACTION_VIEW,
+                            Uri.parse(UpdateConfig.KOFI_URL)));
+                } catch (Exception ignored) {
+                    // No browser available; nothing else to do.
+                }
+            }
+        }));
         View spacer = new View(this);
         spacer.setLayoutParams(new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
@@ -484,21 +523,32 @@ public class MainActivity extends Activity {
         LinearLayout col = screenColumn(SCREEN_UPDATE,
                 "🔄 " + S(Str.UPDATE));
         col.addView(label(S(Str.CURRENT_VERSION, appVersionName()), 17));
-        col.addView(label(S(Str.UPDATE_NOT_CONNECTED), 17));
-        TextView msg = label(S(Str.UPDATE_RESERVED_MSG), 15);
-        msg.setLineSpacing(0, 1.25f);
-        col.addView(msg);
+        col.addView(label("GitHub: " + UpdateConfig.GITHUB_OWNER + "/"
+                + UpdateConfig.GITHUB_REPO, 15));
+        // Manual (default) / auto-check toggle, remembered.
+        LinearLayout modeRow = bar();
+        updateManualBtn = btn(S(Str.UPDATE_MANUAL),
+                new View.OnClickListener() {
+            public void onClick(View v) { setUpdateAuto(false); }
+        });
+        updateAutoBtn = btn(S(Str.UPDATE_AUTO),
+                new View.OnClickListener() {
+            public void onClick(View v) { setUpdateAuto(true); }
+        });
+        modeRow.addView(updateManualBtn);
+        modeRow.addView(updateAutoBtn);
+        col.addView(modeRow);
+        updateHintView = label("", 15);
+        updateHintView.setLineSpacing(0, 1.25f);
+        col.addView(updateHintView);
+        refreshUpdateModeUi();
         col.addView(settingsRow(S(Str.CHECK_UPDATE),
                 new View.OnClickListener() {
-            public void onClick(View v) {
-                // Reserved GitHub route (UpdateConfig): no network code
-                // and no INTERNET permission until JS's GitHub space is
-                // ready and the coordinates are filled in.
-                toast(UpdateConfig.isConfigured()
-                        ? S(Str.UPDATE_NOT_CONNECTED)
-                        : S(Str.UPDATE_RESERVED_MSG));
-            }
+            public void onClick(View v) { checkForUpdates(true); }
         }));
+        updateStatusView = label("", 15);
+        updateStatusView.setLineSpacing(0, 1.25f);
+        col.addView(updateStatusView);
         View spacer = new View(this);
         spacer.setLayoutParams(new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
@@ -509,6 +559,331 @@ public class MainActivity extends Activity {
         }));
         col.addView(row);
         finishScreen(col);
+    }
+
+    private boolean updateAuto() {
+        return getSharedPreferences("docscan", MODE_PRIVATE)
+                .getBoolean("updateAuto", false);
+    }
+
+    private void setUpdateAuto(boolean auto) {
+        getSharedPreferences("docscan", MODE_PRIVATE).edit()
+                .putBoolean("updateAuto", auto).apply();
+        refreshUpdateModeUi();
+    }
+
+    private void refreshUpdateModeUi() {
+        boolean auto = updateAuto();
+        if (updateManualBtn != null) styleButton(updateManualBtn, !auto);
+        if (updateAutoBtn != null) styleButton(updateAutoBtn, auto);
+        if (updateHintView != null)
+            updateHintView.setText(S(auto
+                    ? Str.UPDATE_AUTO_HINT : Str.UPDATE_MANUAL_HINT));
+    }
+
+    private void setUpdateStatus(String msg) {
+        if (updateStatusView != null) updateStatusView.setText(msg);
+        else if (msg != null && msg.length() > 0) toast(msg);
+    }
+
+    /** Checks GitHub Releases for a newer version (v1.8). Manual
+     *  checks report every outcome; the opt-in launch auto-check
+     *  stays silent unless a newer version exists and never
+     *  downloads or installs by itself. While the repo is private
+     *  or has no public release the API answers 404, reported as
+     *  "no public release yet", not a crash. */
+    private void checkForUpdates(final boolean manual) {
+        if (updateBusy) return;
+        updateBusy = true;
+        if (manual) setUpdateStatus(S(Str.UPDATE_CHECKING));
+        final String current = appVersionName();
+        new Thread(new Runnable() {
+            public void run() {
+                String latest = null, apkUrl = null;
+                long apkSize = -1;
+                boolean noRelease = false, failed = false;
+                java.net.HttpURLConnection conn = null;
+                try {
+                    java.net.URL url = new java.net.URL(
+                            UpdateConfig.latestReleaseApiUrl());
+                    conn = (java.net.HttpURLConnection)
+                            url.openConnection();
+                    conn.setConnectTimeout(10000);
+                    conn.setReadTimeout(15000);
+                    conn.setRequestProperty("Accept",
+                            "application/vnd.github+json");
+                    conn.setRequestProperty("User-Agent",
+                            "DocScan/" + current);
+                    int code = conn.getResponseCode();
+                    if (code == 404) {
+                        noRelease = true;
+                    } else if (code != 200) {
+                        failed = true;
+                    } else {
+                        StringBuilder body = new StringBuilder();
+                        BufferedReader reader = new BufferedReader(
+                                new InputStreamReader(
+                                        conn.getInputStream(), "UTF-8"));
+                        String line;
+                        while ((line = reader.readLine()) != null)
+                            body.append(line);
+                        reader.close();
+                        JSONObject release =
+                                new JSONObject(body.toString());
+                        latest = UpdateLogic.normalize(
+                                release.optString("tag_name", ""));
+                        JSONArray assets =
+                                release.optJSONArray("assets");
+                        if (assets != null) {
+                            for (int i = 0; i < assets.length(); i++) {
+                                JSONObject asset =
+                                        assets.optJSONObject(i);
+                                if (asset == null) continue;
+                                String name =
+                                        asset.optString("name", "");
+                                if (name.toLowerCase(Locale.US)
+                                        .endsWith(".apk")) {
+                                    apkUrl = asset.optString(
+                                            "browser_download_url", null);
+                                    apkSize = asset.optLong("size", -1);
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                } catch (Exception e) {
+                    failed = true;
+                } finally {
+                    if (conn != null) conn.disconnect();
+                }
+                final String fLatest = latest, fApkUrl = apkUrl;
+                final long fApkSize = apkSize;
+                final boolean fNoRelease = noRelease, fFailed = failed;
+                runOnUiThread(new Runnable() {
+                    public void run() {
+                        updateBusy = false;
+                        if (isFinishing()) return;
+                        if (fNoRelease) {
+                            if (manual) setUpdateStatus(
+                                    S(Str.UPDATE_NO_RELEASE));
+                            return;
+                        }
+                        if (fFailed || fLatest == null
+                                || fLatest.isEmpty()) {
+                            if (manual) setUpdateStatus(
+                                    S(Str.UPDATE_FAILED));
+                            return;
+                        }
+                        if (!UpdateLogic.isNewer(current, fLatest)) {
+                            if (manual) setUpdateStatus(
+                                    S(Str.UPDATE_UP_TO_DATE, current));
+                            return;
+                        }
+                        if (fApkUrl == null || fApkUrl.isEmpty()) {
+                            setUpdateStatus(S(Str.UPDATE_NO_APK));
+                            return;
+                        }
+                        setUpdateStatus(S(Str.UPDATE_NEW_TITLE)
+                                + ": " + fLatest);
+                        AlertDialog dlg = new AlertDialog.Builder(
+                                MainActivity.this)
+                                .setTitle(S(Str.UPDATE_NEW_TITLE))
+                                .setMessage(S(Str.UPDATE_NEW_MSG,
+                                        current, fLatest))
+                                .setPositiveButton(S(Str.UPDATE_DOWNLOAD),
+                                        new DialogInterface
+                                                .OnClickListener() {
+                                    public void onClick(
+                                            DialogInterface d, int w) {
+                                        downloadUpdate(fLatest, fApkUrl,
+                                                fApkSize);
+                                    }
+                                })
+                                .setNegativeButton(S(Str.UPDATE_LATER),
+                                        null)
+                                .create();
+                        dlg.show();
+                        styleDialogButtons(dlg);
+                    }
+                });
+            }
+        }, "docscan-update-check").start();
+    }
+
+    private void downloadUpdate(final String version,
+            final String apkUrl, final long expectedSize) {
+        if (updateBusy) return;
+        updateBusy = true;
+        updateDownloadCancelled = false;
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(20), dp(12), dp(20), dp(4));
+        final ProgressBar bar = new ProgressBar(this, null,
+                android.R.attr.progressBarStyleHorizontal);
+        bar.setMax(100);
+        bar.setProgress(0);
+        box.addView(bar, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT));
+        final TextView percent = label("0%", 14);
+        percent.setGravity(Gravity.CENTER);
+        box.addView(percent);
+        final AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle(S(Str.UPDATE_DOWNLOADING))
+                .setView(box)
+                .setCancelable(false)
+                .setNegativeButton(S(Str.CANCEL),
+                        new DialogInterface.OnClickListener() {
+                    public void onClick(DialogInterface d, int w) {
+                        updateDownloadCancelled = true;
+                    }
+                })
+                .create();
+        dialog.show();
+        styleDialogButtons(dialog);
+        new Thread(new Runnable() {
+            public void run() {
+                File apkFile = null;
+                boolean ok = false;
+                java.net.HttpURLConnection conn = null;
+                try {
+                    File dir = new File(getCacheDir(), "updates");
+                    if (!dir.exists()) dir.mkdirs();
+                    apkFile = new File(dir,
+                            "DocScan-" + version + ".apk");
+                    File tmp = new File(dir, apkFile.getName() + ".tmp");
+                    String url = apkUrl;
+                    for (int hop = 0; hop < 6; hop++) {
+                        conn = (java.net.HttpURLConnection)
+                                new java.net.URL(url).openConnection();
+                        conn.setConnectTimeout(10000);
+                        conn.setReadTimeout(30000);
+                        conn.setInstanceFollowRedirects(false);
+                        conn.setRequestProperty("User-Agent",
+                                "DocScan/" + appVersionName());
+                        int code = conn.getResponseCode();
+                        if (code >= 300 && code < 400) {
+                            String location =
+                                    conn.getHeaderField("Location");
+                            conn.disconnect();
+                            conn = null;
+                            if (location == null) break;
+                            url = location;
+                            continue;
+                        }
+                        if (code != 200) break;
+                        long total = conn.getContentLengthLong();
+                        if (total <= 0) total = expectedSize;
+                        long done = 0;
+                        int lastPercent = -1;
+                        InputStream in = conn.getInputStream();
+                        FileOutputStream out = new FileOutputStream(tmp);
+                        byte[] buffer = new byte[65536];
+                        int read;
+                        while ((read = in.read(buffer)) > 0) {
+                            if (updateDownloadCancelled) break;
+                            out.write(buffer, 0, read);
+                            done += read;
+                            if (total > 0) {
+                                final int pct = (int) Math.min(100,
+                                        done * 100 / total);
+                                if (pct != lastPercent) {
+                                    lastPercent = pct;
+                                    runOnUiThread(new Runnable() {
+                                        public void run() {
+                                            bar.setProgress(pct);
+                                            percent.setText(pct + "%");
+                                        }
+                                    });
+                                }
+                            }
+                        }
+                        in.close();
+                        out.close();
+                        if (!updateDownloadCancelled && done > 0
+                                && (total <= 0 || done >= total)) {
+                            if (apkFile.exists()) apkFile.delete();
+                            ok = tmp.renameTo(apkFile);
+                        } else {
+                            tmp.delete();
+                        }
+                        break;
+                    }
+                } catch (Exception e) {
+                    ok = false;
+                } finally {
+                    if (conn != null) conn.disconnect();
+                }
+                final boolean fOk = ok;
+                final File fApk = apkFile;
+                runOnUiThread(new Runnable() {
+                    public void run() {
+                        updateBusy = false;
+                        dialog.dismiss();
+                        if (isFinishing()) return;
+                        if (updateDownloadCancelled) {
+                            setUpdateStatus("");
+                            return;
+                        }
+                        if (!fOk || fApk == null || !fApk.isFile()) {
+                            setUpdateStatus(
+                                    S(Str.UPDATE_DOWNLOAD_FAILED));
+                            return;
+                        }
+                        installUpdate(fApk);
+                    }
+                });
+            }
+        }, "docscan-update-download").start();
+    }
+
+    private void installUpdate(final File apk) {
+        if (!getPackageManager().canRequestPackageInstalls()) {
+            pendingInstallApk = apk;
+            AlertDialog dlg = new AlertDialog.Builder(this)
+                    .setTitle(S(Str.UPDATE_INSTALL_PERM_TITLE))
+                    .setMessage(S(Str.UPDATE_INSTALL_PERM_MSG))
+                    .setPositiveButton(S(Str.UPDATE_OPEN_SETTINGS),
+                            new DialogInterface.OnClickListener() {
+                        public void onClick(DialogInterface d, int w) {
+                            try {
+                                Intent intent = new Intent(
+                                        android.provider.Settings
+                                        .ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                                        Uri.parse("package:"
+                                                + getPackageName()));
+                                startActivity(intent);
+                            } catch (Exception e) {
+                                setUpdateStatus(
+                                        S(Str.UPDATE_DOWNLOAD_FAILED));
+                            }
+                        }
+                    })
+                    .setNegativeButton(S(Str.UPDATE_LATER),
+                            new DialogInterface.OnClickListener() {
+                        public void onClick(DialogInterface d, int w) {
+                            pendingInstallApk = null;
+                        }
+                    })
+                    .create();
+            dlg.show();
+            styleDialogButtons(dlg);
+            return;
+        }
+        launchInstall(apk);
+    }
+
+    private void launchInstall(File apk) {
+        try {
+            Intent intent = new Intent(Intent.ACTION_VIEW);
+            intent.setDataAndType(ApkProvider.uriFor(apk),
+                    "application/vnd.android.package-archive");
+            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION
+                    | Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(intent);
+        } catch (Exception e) {
+            setUpdateStatus(S(Str.UPDATE_DOWNLOAD_FAILED));
+        }
     }
 
     // ---------------- camera screen ----------------
