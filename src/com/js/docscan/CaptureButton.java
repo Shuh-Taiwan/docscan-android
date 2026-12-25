@@ -78,28 +78,32 @@ public class CaptureButton extends View {
         ring.setColor(pressed ? Color.rgb(0, 130, 75) : Color.rgb(0, 170, 100));
         ring.setStrokeWidth(6f * d);
         canvas.drawCircle(cx, cy, r - 3f * d, ring);
-        // Camera glyph: body, top bump, lens. Dark outline, crisp lines.
-        glyph.setColor(Color.rgb(40, 40, 40));
-        glyph.setStrokeWidth(3.2f * d);
-        float bw = r * 0.92f, bh = r * 0.66f;      // body half-extents
-        RectF body = new RectF(cx - bw, cy - bh + 4f * d,
-                cx + bw, cy + bh + 4f * d);
-        canvas.drawRoundRect(body, 7f * d, 7f * d, glyph);
-        // Top bump (viewfinder hump).
-        float bumpW = r * 0.34f;
-        canvas.drawLine(cx - bumpW, body.top, cx - bumpW * 0.55f,
-                body.top - 7f * d, glyph);
-        canvas.drawLine(cx - bumpW * 0.55f, body.top - 7f * d,
-                cx + bumpW * 0.55f, body.top - 7f * d, glyph);
-        canvas.drawLine(cx + bumpW * 0.55f, body.top - 7f * d,
-                cx + bumpW, body.top, glyph);
-        // Lens: outer ring + filled centre dot.
-        float lensCy = cy + 4f * d;
-        canvas.drawCircle(cx, lensCy, r * 0.34f, glyph);
-        glyphFill.setColor(Color.rgb(40, 40, 40));
-        canvas.drawCircle(cx, lensCy, r * 0.13f, glyphFill);
+        // Camera glyph (v1.7, after JS's reference): solid silhouette
+        // centred inside the circle — trapezoid top bump, rounded body,
+        // white lens ring with dark centre, small flash dot top-right.
+        float bw = r * 0.56f, bh = r * 0.40f;      // body half-extents
+        float bodyCy = cy + r * 0.06f;
+        RectF body = new RectF(cx - bw, bodyCy - bh, cx + bw, bodyCy + bh);
+        glyphFill.setColor(Color.rgb(45, 45, 45));
+        // Top bump first, so the body overlaps its base seamlessly.
+        android.graphics.Path bump = new android.graphics.Path();
+        float bumpBase = r * 0.30f, bumpTop = r * 0.19f;
+        float bumpY = body.top - r * 0.17f;
+        bump.moveTo(cx - bumpBase, body.top + 2f * d);
+        bump.lineTo(cx - bumpTop, bumpY);
+        bump.lineTo(cx + bumpTop, bumpY);
+        bump.lineTo(cx + bumpBase, body.top + 2f * d);
+        bump.close();
+        canvas.drawPath(bump, glyphFill);
+        canvas.drawRoundRect(body, r * 0.14f, r * 0.14f, glyphFill);
+        // Lens: white ring, dark centre.
+        glyphFill.setColor(Color.WHITE);
+        canvas.drawCircle(cx, bodyCy, r * 0.27f, glyphFill);
+        glyphFill.setColor(Color.rgb(45, 45, 45));
+        canvas.drawCircle(cx, bodyCy, r * 0.16f, glyphFill);
         // Small flash dot, top-right of the body.
-        canvas.drawCircle(cx + bw * 0.68f, body.top + 8f * d, 2.2f * d,
-                glyphFill);
+        glyphFill.setColor(Color.WHITE);
+        canvas.drawCircle(cx + bw * 0.72f, body.top + bh * 0.38f,
+                r * 0.045f, glyphFill);
     }
 }

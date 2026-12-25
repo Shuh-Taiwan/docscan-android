@@ -1,4 +1,4 @@
-# 文件掃描 DocScan v1.6
+# 文件掃描 DocScan v1.7
 
 離線文件掃描 app，目標裝置 Samsung SM-N770F（Android 13）。純 Java、零第三方依賴、無 Gradle 手工建置。
 

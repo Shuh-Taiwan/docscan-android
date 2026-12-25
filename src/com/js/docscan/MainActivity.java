@@ -399,7 +399,7 @@ public class MainActivity extends Activity {
             return getPackageManager().getPackageInfo(getPackageName(), 0)
                     .versionName;
         } catch (Exception e) {
-            return "1.6";
+            return "1.7";
         }
     }
 
