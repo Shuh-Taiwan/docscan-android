@@ -50,3 +50,7 @@ $TC/jdk/bin/java -cp host_test/classes TestMain
 - 頁面只存在記憶體，app 被系統回收或關閉後未存的頁面會消失；掃完請儘快存檔
 - 無 OCR、無自動連拍、無頁面排序拖放
 - debug 簽名，僅供自用安裝
+
+## 支持 Support
+如果這個 app 幫你省了時間，歡迎請我喝杯咖啡：[Ko-fi](https://ko-fi.com/shuhtaiwan)
+If this app saves you time, a coffee is appreciated: [Ko-fi](https://ko-fi.com/shuhtaiwan)
