@@ -16,7 +16,7 @@ DocScan は、無料・オープンソースの Android 向けオフライン文
 
 Support / 支持 / サポート: [Ko-fi](https://ko-fi.com/shuhtaiwan)
 
-<img src="IMG_3184.jpeg" width="320" alt="DocScan 即時邊緣預覽">
+<img src="docs/IMG_3184.jpeg" width="320" alt="DocScan 即時邊緣預覽">
 
 ## 功能
 - 相機即時預覽（Camera2）、拍照、閃光燈（手電筒）開關；相機權限被拒時可改從相簿選圖
@@ -39,7 +39,7 @@ Support / 支持 / サポート: [Ko-fi](https://ko-fi.com/shuhtaiwan)
 - 掃描離線：不上傳文件、無分析追蹤；網路只用於手動檢查更新（或開啟自動檢查）與 Ko-fi 連結
 
 ## 權限
-- 僅 `CAMERA`。存檔走 MediaStore（API 29+ 不需儲存權限）。
+- `CAMERA`（掃描拍照）、`INTERNET` 與 `REQUEST_INSTALL_PACKAGES`（線上更新：預設手動檢查，不按檢查不連網）。存檔走 MediaStore（API 29+ 不需儲存權限）。
 
 ## 使用
 1. 開 app，允許相機權限，看綠框即時抓邊、對準文件後按正圓拍照鈕（或「從相簿選」）
@@ -62,7 +62,7 @@ $TC/jdk/bin/java -cp host_test/classes TestMain
 ```
 
 ## 已知限制
-- 主要在 Samsung Note10 Lite / Android 13 上實測，其他裝置與 Android 版本未廣泛驗證；透視比例準確度、銳化觀感、SAF 自訂資料夾等細節仍在實機驗證中
+- 主要在 Android 13 上實測，其他裝置與 Android 版本未廣泛驗證；透視比例準確度、銳化觀感、SAF 自訂資料夾等細節仍在實機驗證中
 - 自動邊緣偵測是古典影像處理（非 ML）：文件與背景對比低、陰影強、背景雜亂時可能抓不準，需手動拖角修正
 - 頁面只存在記憶體，app 被系統回收或關閉後未存的頁面會消失；掃完請儘快存檔
 - 無 OCR、無自動連拍、無頁面排序拖放
