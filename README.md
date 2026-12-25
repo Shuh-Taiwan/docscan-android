@@ -1,12 +1,26 @@
-# 文件掃描 DocScan v1.9
+# DocScan — 文件掃描
 
-Android 離線文件掃描 app（Android 8.0 以上）。純 Java、零第三方依賴、無 Gradle 手工建置。
+**繁體中文**
+
+DocScan 是一款免費、開源的 Android 離線文件掃描 app（Android 8.0 以上）。相機即時綠框抓文件邊緣，拖動角點修正（附放大鏡），透視拉正並估算真實長寬比，彩色增強／灰階／黑白、銳化，多頁掃描存成 JPG 或 PDF。掃描完全離線：不上傳文件、無帳號、無廣告、無追蹤；網路只用於手動檢查更新與 Ko-fi 連結。支援八種語言，整體以 AGPL-3.0 授權。純 Java、零第三方依賴、無 Gradle 手工建置。
+
+**English**
+
+DocScan is a free, open-source offline document scanner for Android (8.0+). A live green frame detects document edges in the camera preview; drag the corners to correct them (with a magnifier), then perspective-straighten with true aspect-ratio estimation, apply color / grayscale / black-and-white effects and sharpening, and save multi-page scans as JPG or PDF. Scanning is fully offline: documents are never uploaded, and there is no account, no ads, and no tracking; the network is used only for manual update checks and the Ko-fi link. Eight languages are supported, and the project is licensed under AGPL-3.0. Pure Java, zero third-party dependencies, built by hand without Gradle.
+
+**日本語**
+
+DocScan は、無料・オープンソースの Android 向けオフライン文書スキャナーです（Android 8.0 以上）。カメラプレビューで緑の枠が文書の縁をリアルタイムに検出し、角をドラッグして修正（拡大鏡付き）、真の縦横比を推定して透視補正し、カラー／グレースケール／白黒やシャープネスを適用して、複数ページを JPG または PDF に保存できます。スキャンは完全オフラインで、文書がアップロードされることはなく、アカウントも広告もトラッキングもありません。ネットワークは手動の更新確認と Ko-fi リンクにのみ使います。8 言語に対応し、ライセンスは AGPL-3.0 です。純 Java、サードパーティ依存なし、Gradle を使わない手作業ビルドです。
+
+**下載 / Download / ダウンロード:** [GitHub Releases](https://github.com/Shuh-Taiwan/docscan-android/releases/latest)
+
+Support / 支持 / サポート: [Ko-fi](https://ko-fi.com/shuhtaiwan)
 
 <img src="IMG_3184.jpeg" width="320" alt="DocScan 即時邊緣預覽">
 
 ## 功能
 - 相機即時預覽（Camera2）、拍照、閃光燈（手電筒）開關；相機權限被拒時可改從相簿選圖
-- 即時邊緣預覽（v1.1）：按下拍照前，綠框即時顯示抓到的文件四邊（YUV 分析串流節流約每秒 5 次、背景執行緒、EMA 平滑；抓不到時綠框隱藏不亂框）。預覽以等比例完整顯示（letterbox），綠框與畫面 1:1 對齊。拍照時以最後即時框為種子，吸附到拍攝圖邊緣後與全圖偵測比分数取較好者
+- 即時邊緣預覽（v1.1）：按下拍照前，綠框即時顯示抓到的文件四邊（YUV 分析串流節流約每秒 5 次、背景執行緒、EMA 平滑；抓不到時綠框隱藏不亂框）。預覽以等比例完整顯示（letterbox），綠框與畫面 1:1 對齊。拍照時以最後即時框為種子，吸附到拍攝圖邊緣後與全圖偵測比分數取較好者
 - 邊緣偵測改進（v1.4）：深色/飽和色文件（非白紙）、窄長比例（短/長邊低至約 0.22，如長摺頁/收據）、木條桌面長平行縫線干擾下也能抓邊——評分改看內外顏色差與對比極性一致性（深色文件不扣分）、邊線延伸出角點外要扣分（桌面縫線貫穿全畫面）、Hough 選線加方向多樣性避免背景線佔滿候選、顏色對手通道元件候選；即時預覽與拍後共用同一核心，顏色由 YUV 色度平面/拍攝圖 ARGB 傳入
 - 連拍模式（v1.4）：相機畫面有「一般模式／連拍模式」切換（選中綠底粗體，記住上次模式）；與一般模式只差在按下「加入頁面」後回相機預覽繼續拍下一頁（提示已加入第 N 頁），不進已掃頁面清單；一般模式維持加入後進清單。邊緣修正/效果流程不變、無自動拍照
 - 從相簿選既有圖片掃描（系統檔案選擇器，含 EXIF 方向修正）
@@ -33,7 +47,7 @@ Android 離線文件掃描 app（Android 8.0 以上）。純 Java、零第三方
 3. 選效果／銳化／比例／旋轉（看輸出尺寸確認），按「加入頁面」
 4. 在頁面清單按「存圖檔 JPG」或「存 PDF」，或「繼續掃描」加頁
 
-- 線上更新與打賞（v1.8）：設定頁「更新」接上 GitHub Shuh-Taiwan/docscan-android，預設手動（不按檢查不連網）、可切開啟時自動檢查（只提示不自動下載）；有新版可下載 Release APK 並跳系統安裝確認。設定頁新增 Ko-fi 打賞連結。掃描本身維持離線；倉庫私人期間檢查會顯示找不到公開版本
+- 線上更新與打賞（v1.8）：設定頁「更新」接上 GitHub Shuh-Taiwan/docscan-android，預設手動（不按檢查不連網）、可切開啟時自動檢查（只提示不自動下載）；有新版可下載 Release APK 並跳系統安裝確認。設定頁新增 Ko-fi 打賞連結。掃描本身維持離線
 
 ## 建置
 需要 JDK 17 與 Android SDK（platform 33、build-tools 34），工具鏈預設放在專案上一層的 `.android-toolchain`。
@@ -47,12 +61,17 @@ $TC/jdk/bin/javac -encoding UTF-8 -d host_test/classes src/com/js/docscan/Core.j
 $TC/jdk/bin/java -cp host_test/classes TestMain
 ```
 
-## 已知限制（v1.9）
-- 尚未在實機完整驗證：正圓拍照鈕大小／排版手感、設定頁導覽、使用說明在德／法文等長文字語系的排版、透視比例在此機的焦距換算與真實比例準確度、銳化實際觀感與處理速度、放大鏡大小／位置手感與拖動流暢度、圓角按鈕實際外觀、語系切換與國旗顯示、SAF 選資料夾與記住路徑、預設位置（尤其 Download 根目錄）MediaStore 寫入後在檔案管理員／相簿的實際顯示、自訂資料夾前的提示流程、即時綠框與預覽畫面的對齊（旋轉／比例映射）、分析效能與發熱、真實文件抓邊準確率、相機預覽／拍照方向、閃光燈、MediaStore 存檔位置顯示
+## 已知限制
+- 主要在 Samsung Note10 Lite / Android 13 上實測，其他裝置與 Android 版本未廣泛驗證；透視比例準確度、銳化觀感、SAF 自訂資料夾等細節仍在實機驗證中
 - 自動邊緣偵測是古典影像處理（非 ML）：文件與背景對比低、陰影強、背景雜亂時可能抓不準，需手動拖角修正
 - 頁面只存在記憶體，app 被系統回收或關閉後未存的頁面會消失；掃完請儘快存檔
 - 無 OCR、無自動連拍、無頁面排序拖放
-- debug 簽名，僅供自用安裝
+- 目前 Release APK 以 debug keystore 簽名；覆蓋更新需同一簽名，自行建置的 APK 簽名不同，無法直接覆蓋官方版（需先解除安裝）
+
+## 授權 License
+本專案以 GNU AGPL-3.0 授權，完整條文見 [LICENSE](LICENSE)。
+Licensed under the GNU AGPL-3.0. See [LICENSE](LICENSE) for the full text.
+ライセンスは GNU AGPL-3.0 です。全文は [LICENSE](LICENSE) を参照してください。
 
 ## 支持 Support
 如果這個 app 幫你省了時間，歡迎請我喝杯咖啡：[Ko-fi](https://ko-fi.com/shuhtaiwan)
