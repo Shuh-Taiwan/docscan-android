@@ -360,6 +360,20 @@ public class MainActivity extends Activity {
         return b;
     }
 
+    /** Button that shares its row width evenly (weight 1), so a row of
+     *  buttons can never squeeze the last one off-screen on narrow
+     *  displays or large font scales. */
+    private Button btnFlex(String text, View.OnClickListener l) {
+        Button b = btn(text, l);
+        b.setSingleLine(true);
+        b.setPadding(dp(6), dp(10), dp(6), dp(10));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        lp.setMargins(dp(4), dp(4), dp(4), dp(4));
+        b.setLayoutParams(lp);
+        return b;
+    }
+
     /** Round the buttons of a shown AlertDialog too (positive = accent). */
     private void styleDialogButtons(AlertDialog dlg) {
         int[] which = {DialogInterface.BUTTON_POSITIVE,
@@ -427,7 +441,7 @@ public class MainActivity extends Activity {
             return getPackageManager().getPackageInfo(getPackageName(), 0)
                     .versionName;
         } catch (Exception e) {
-            return "1.9";
+            return "1.10";
         }
     }
 
@@ -1713,7 +1727,7 @@ public class MainActivity extends Activity {
         String[] names = {S(Str.MODE_COLOR), S(Str.MODE_GRAY), S(Str.MODE_BW)};
         // Sharpen + aspect buttons are created first so every callback
         // can refresh the whole row set through refreshEnhanceUi.
-        final Button sharpBtn = btn("", new View.OnClickListener() {
+        final Button sharpBtn = btnFlex("", new View.OnClickListener() {
             public void onClick(View v) {
                 sharpenLevel = (sharpenLevel + 1) % 4;
                 getSharedPreferences("docscan", MODE_PRIVATE).edit()
@@ -1728,7 +1742,7 @@ public class MainActivity extends Activity {
                 }});
             }
         });
-        final Button aspectBtn = btn("", new View.OnClickListener() {
+        final Button aspectBtn = btnFlex("", new View.OnClickListener() {
             public void onClick(View v) {
                 if (sourceFocalPx <= 0) { toast(S(Str.NO_FOCAL)); return; }
                 aspectPersp = !aspectPersp;
@@ -1747,7 +1761,7 @@ public class MainActivity extends Activity {
         sharpBtnRef[0] = sharpBtn;
         for (int i = 0; i < 3; i++) {
             final int mode = i;
-            modeBtns[i] = btn(names[i], new View.OnClickListener() {
+            modeBtns[i] = btnFlex(names[i], new View.OnClickListener() {
                 public void onClick(View v) {
                     enhanceMode = mode;
                     busy(S(Str.APPLYING), new Runnable() {
@@ -1762,7 +1776,7 @@ public class MainActivity extends Activity {
             });
             modes.addView(modeBtns[i]);
         }
-        modes.addView(btn(S(Str.ROTATE), new View.OnClickListener() {
+        modes.addView(btnFlex(S(Str.ROTATE), new View.OnClickListener() {
             public void onClick(View v) {
                 rotateSteps = (rotateSteps + 1) % 4;
                 busy(S(Str.ROTATING), new Runnable() {
@@ -1784,10 +1798,10 @@ public class MainActivity extends Activity {
         col.addView(opts);
 
         LinearLayout row = bar();
-        row.addView(btn(S(Str.ADJUST_EDGES), new View.OnClickListener() {
+        row.addView(btnFlex(S(Str.ADJUST_EDGES), new View.OnClickListener() {
             public void onClick(View v) { showCropScreen(); }
         }));
-        row.addView(btn(S(Str.ADD_PAGE), new View.OnClickListener() {
+        row.addView(btnFlex(S(Str.ADD_PAGE), new View.OnClickListener() {
             public void onClick(View v) {
                 busy(S(Str.ADDING), new Runnable() {
                     public void run() {
